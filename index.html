@@ -676,8 +676,8 @@ footer ul{list-style:none;padding:0;margin:0}footer li{margin-bottom:.7em}
             <div class="field" id="f-ln"><label class="lab" for="ln">Last name</label><input id="ln" autocomplete="family-name" aria-describedby="e-ln"><div class="err" id="e-ln"><svg class="ic"><use href="#i-warn"/></svg>Add your last name.</div></div>
           </div>
           <div class="row2">
-            <div class="field"><label class="lab" for="ph">Phone <span class="opt">(optional)</span></label><input id="ph" type="tel" autocomplete="tel" inputmode="tel"></div>
-            <div class="field" id="f-em"><label class="lab" for="em">Email</label><input id="em" type="email" autocomplete="email" aria-describedby="e-em"><div class="err" id="e-em"><svg class="ic"><use href="#i-warn"/></svg>Enter an email we can reply to, like name@example.com.</div></div>
+            <div class="field"><label class="lab" for="ph">Phone</label><input id="ph" type="tel" autocomplete="tel" inputmode="tel"></div>
+            <div class="field" id="f-em"><label class="lab" for="em">Email</label><input id="em" type="email" autocomplete="email" aria-describedby="e-em"><div class="err" id="e-em"><svg class="ic"><use href="#i-warn"/></svg>That email doesn't look right. It should be like name@example.com.</div></div>
           </div>
           <fieldset><legend>Which support are you interested in? <span class="opt">(pick any)</span></legend>
             <div class="seg multi h">
@@ -686,7 +686,6 @@ footer ul{list-style:none;padding:0;margin:0}footer li{margin-bottom:.7em}
               <label><input type="checkbox" name="sup" value="Supported accommodation"><span>Supported accommodation</span></label>
             </div></fieldset>
           <div class="field" id="f-msg"><label class="lab" for="msg">What would you like help with?</label><textarea id="msg" aria-describedby="e-msg h-msg"></textarea><p class="hint" id="h-msg">A few lines is plenty. What a good week looks like, or what's been hard lately.</p><div class="err" id="e-msg"><svg class="ic"><use href="#i-warn"/></svg>Tell us a little about what you need so we can be ready for the chat.</div></div>
-          <div class="consent" id="f-ok"><label><input type="checkbox" id="ok" aria-describedby="e-ok"><span>I'm happy for Lemon and Myrtle Care to contact me about this enquiry. We never share your details.</span></label><div class="err" id="e-ok"><svg class="ic"><use href="#i-warn"/></svg>Tick the box so we know we can contact you.</div></div>
           <div class="sendErr" id="sendErr" role="alert" tabindex="-1"></div>
           <button class="btn btn-deep send" type="submit"><svg class="ic"><use href="#i-mail"/></svg><span>Send my message</span></button>
         </div>
@@ -861,23 +860,21 @@ hours(); setInterval(hours,60000);
 
 /* form */
 const form=$('#enq');
-const rule={fn:v=>v.trim(),ln:v=>v.trim(),em:v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()),msg:v=>v.trim().length>3};
+const rule={fn:v=>v.trim(),ln:v=>v.trim(),em:v=>!v.trim()||/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()),msg:v=>v.trim().length>3};
 function check(id){const ok=rule[id]($('#'+id).value);$('#f-'+id).classList.toggle('bad',!ok);$('#'+id).setAttribute('aria-invalid',!ok);return ok}
 Object.keys(rule).forEach(id=>{$('#'+id).addEventListener('blur',()=>{if($('#'+id).value||$('#f-'+id).classList.contains('bad'))check(id)});$('#'+id).addEventListener('input',()=>{if($('#f-'+id).classList.contains('bad'))check(id)})});
-$('#ok').addEventListener('change',()=>$('#f-ok').classList.toggle('bad',!$('#ok').checked));
 const W3F_KEY='a059d0d9-9661-48f1-9b1e-cc9f8b585a7e'; /* Web3Forms access key (sends to info@lemonandmyrtle.com) */
 const ENDPOINT='https://formsubmit.co/ajax/info@lemonandmyrtle.com';
 let lastBody='';
 form.addEventListener('submit',async e=>{
   e.preventDefault();
-  const results=Object.keys(rule).map(id=>[id,check(id)]); const consent=$('#ok').checked; $('#f-ok').classList.toggle('bad',!consent);
+  const results=Object.keys(rule).map(id=>[id,check(id)]);
   const first=results.find(r=>!r[1]); if(first){$('#'+first[0]).focus();return}
-  if(!consent){$('#ok').focus();return}
   if($('#hp').value){$('#formBody').style.display='none';$('#done').classList.add('show');return}
   const v=id=>$('#'+id).value.trim();
   const as=form.querySelector('input[name=as]:checked').value;
   const sup=[...form.querySelectorAll('input[name=sup]:checked')].map(x=>x.value).join(', ')||'Not specified';
-  lastBody=`Getting in touch as: ${as}\nName: ${v('fn')} ${v('ln')}\nPhone: ${v('ph')||'-'}\nEmail: ${v('em')}\nSupport interested in: ${sup}\n\n${v('msg')}`;
+  lastBody=`Getting in touch as: ${as}\nName: ${v('fn')} ${v('ln')}\nPhone: ${v('ph')||'-'}\nEmail: ${v('em')||'-'}\nSupport interested in: ${sup}\n\n${v('msg')}`;
   const btn=form.querySelector('.send'), lab=btn.querySelector('span'), err=$('#sendErr');
   err.classList.remove('show'); btn.disabled=true; lab.textContent='Sending…';
   try{
@@ -886,11 +883,11 @@ form.addEventListener('submit',async e=>{
     if(W3F_KEY){
       r=await fetch('https://api.web3forms.com/submit',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
         access_key:W3F_KEY,subject:'Website enquiry from '+v('fn')+' '+v('ln'),from_name:'Lemon and Myrtle Care website',botcheck:'',
-        name:v('fn')+' '+v('ln'),email:v('em'),phone:v('ph')||'-','getting_in_touch_as':as,'support_interested_in':sup,message:v('msg')})});
+        name:v('fn')+' '+v('ln'),...(v('em')?{email:v('em')}:{}),phone:v('ph')||'-','getting_in_touch_as':as,'support_interested_in':sup,message:v('msg')})});
     }else{
       r=await fetch(ENDPOINT,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
         _subject:'Website enquiry from '+v('fn')+' '+v('ln'),_template:'table',_captcha:'false',
-        'Getting in touch as':as,'Name':v('fn')+' '+v('ln'),'Phone':v('ph')||'-','email':v('em'),'Support interested in':sup,'Message':v('msg')})});
+        'Getting in touch as':as,'Name':v('fn')+' '+v('ln'),'Phone':v('ph')||'-',...(v('em')?{'email':v('em')}:{'Email':'-'}),'Support interested in':sup,'Message':v('msg')})});
     }
     clearTimeout(timer);
     d=await r.json().catch(()=>({}));
@@ -901,7 +898,7 @@ form.addEventListener('submit',async e=>{
   }catch(ex){
     console.error('Enquiry form failed to send:',ex&&ex.message?ex.message:ex);
     const mail='mailto:info@lemonandmyrtle.com?subject='+encodeURIComponent('Enquiry from '+v('fn')+' '+v('ln'))+'&body='+encodeURIComponent(lastBody);
-    err.innerHTML='We couldn\'t send your message just now, and nothing has been lost. Please try again, or <a href="tel:+61451508536">call 0451 508 536</a> or <a href="'+mail+'">email it from your own email app</a>.';
+    err.innerHTML='We couldn\'t send your message just now, and nothing has been lost. Please try again, or <a href="tel:+61451508536">call 0451 508 536</a> or <a href="'+mail+'">email it from your own email app</a>.<br><small>Technical detail: '+String((ex&&ex.message)||ex).replace(/[<>&]/g,'')+(location.protocol==='file:'?' (this page is opened from a file, so upload it to your live site and test there)':'')+'</small>';
     err.classList.add('show'); err.scrollIntoView({block:'center',behavior:'smooth'}); err.focus({preventScroll:true});
   }finally{btn.disabled=false;lab.textContent='Send my message'}
 });
