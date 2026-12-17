@@ -894,11 +894,12 @@ form.addEventListener('submit',async e=>{
     }
     clearTimeout(timer);
     d=await r.json().catch(()=>({}));
-    if(!r.ok||!(d.success===true||d.success==='true')) throw new Error(d.message||'send failed');
+    if(!r.ok||!(d.success===true||d.success==='true')){console.error('Form service response:',r.status,d);throw new Error(d.message||'send failed')}
     $('#doneTitle').textContent='Thanks, '+v('fn')+'. Your message is sent';
     $('#formBody').style.display='none';$('#done').classList.add('show');$('#done').focus();
     scrollTo({top:$('#v-contact .form').getBoundingClientRect().top+scrollY-120,behavior:'smooth'});
-  }catch(_){
+  }catch(ex){
+    console.error('Enquiry form failed to send:',ex&&ex.message?ex.message:ex);
     const mail='mailto:info@lemonandmyrtle.com?subject='+encodeURIComponent('Enquiry from '+v('fn')+' '+v('ln'))+'&body='+encodeURIComponent(lastBody);
     err.innerHTML='We couldn\'t send your message just now, and nothing has been lost. Please try again, or <a href="tel:+61451508536">call 0451 508 536</a> or <a href="'+mail+'">email it from your own email app</a>.';
     err.classList.add('show'); err.scrollIntoView({block:'center',behavior:'smooth'}); err.focus({preventScroll:true});
