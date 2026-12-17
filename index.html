@@ -865,7 +865,7 @@ const rule={fn:v=>v.trim(),ln:v=>v.trim(),em:v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.
 function check(id){const ok=rule[id]($('#'+id).value);$('#f-'+id).classList.toggle('bad',!ok);$('#'+id).setAttribute('aria-invalid',!ok);return ok}
 Object.keys(rule).forEach(id=>{$('#'+id).addEventListener('blur',()=>{if($('#'+id).value||$('#f-'+id).classList.contains('bad'))check(id)});$('#'+id).addEventListener('input',()=>{if($('#f-'+id).classList.contains('bad'))check(id)})});
 $('#ok').addEventListener('change',()=>$('#f-ok').classList.toggle('bad',!$('#ok').checked));
-const W3F_KEY='a73624ea-8658-4242-ae77-47e5eb5dc82e'; /* paste a Web3Forms access key here for the most reliable sending */
+const W3F_KEY=''; /* paste a Web3Forms access key here for the most reliable sending */
 const ENDPOINT='https://formsubmit.co/ajax/info@lemonandmyrtle.com';
 let lastBody='';
 form.addEventListener('submit',async e=>{
