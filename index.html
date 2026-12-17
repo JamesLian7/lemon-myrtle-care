@@ -865,6 +865,7 @@ const rule={fn:v=>v.trim(),ln:v=>v.trim(),em:v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.
 function check(id){const ok=rule[id]($('#'+id).value);$('#f-'+id).classList.toggle('bad',!ok);$('#'+id).setAttribute('aria-invalid',!ok);return ok}
 Object.keys(rule).forEach(id=>{$('#'+id).addEventListener('blur',()=>{if($('#'+id).value||$('#f-'+id).classList.contains('bad'))check(id)});$('#'+id).addEventListener('input',()=>{if($('#f-'+id).classList.contains('bad'))check(id)})});
 $('#ok').addEventListener('change',()=>$('#f-ok').classList.toggle('bad',!$('#ok').checked));
+const W3F_KEY='a73624ea-8658-4242-ae77-47e5eb5dc82e'; /* paste a Web3Forms access key here for the most reliable sending */
 const ENDPOINT='https://formsubmit.co/ajax/info@lemonandmyrtle.com';
 let lastBody='';
 form.addEventListener('submit',async e=>{
@@ -880,10 +881,19 @@ form.addEventListener('submit',async e=>{
   const btn=form.querySelector('.send'), lab=btn.querySelector('span'), err=$('#sendErr');
   err.classList.remove('show'); btn.disabled=true; lab.textContent='Sending…';
   try{
-    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
-      _subject:'Website enquiry from '+v('fn')+' '+v('ln'),_template:'table',_captcha:'false',
-      'Getting in touch as':as,'Name':v('fn')+' '+v('ln'),'Phone':v('ph')||'-','email':v('em'),'Support interested in':sup,'Message':v('msg')})});
-    const d=await r.json().catch(()=>({}));
+    const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),20000);
+    let r,d;
+    if(W3F_KEY){
+      r=await fetch('https://api.web3forms.com/submit',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
+        access_key:W3F_KEY,subject:'Website enquiry from '+v('fn')+' '+v('ln'),from_name:'Lemon and Myrtle Care website',botcheck:'',
+        name:v('fn')+' '+v('ln'),email:v('em'),phone:v('ph')||'-','getting_in_touch_as':as,'support_interested_in':sup,message:v('msg')})});
+    }else{
+      r=await fetch(ENDPOINT,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
+        _subject:'Website enquiry from '+v('fn')+' '+v('ln'),_template:'table',_captcha:'false',
+        'Getting in touch as':as,'Name':v('fn')+' '+v('ln'),'Phone':v('ph')||'-','email':v('em'),'Support interested in':sup,'Message':v('msg')})});
+    }
+    clearTimeout(timer);
+    d=await r.json().catch(()=>({}));
     if(!r.ok||!(d.success===true||d.success==='true')) throw new Error(d.message||'send failed');
     $('#doneTitle').textContent='Thanks, '+v('fn')+'. Your message is sent';
     $('#formBody').style.display='none';$('#done').classList.add('show');$('#done').focus();
@@ -891,7 +901,7 @@ form.addEventListener('submit',async e=>{
   }catch(_){
     const mail='mailto:info@lemonandmyrtle.com?subject='+encodeURIComponent('Enquiry from '+v('fn')+' '+v('ln'))+'&body='+encodeURIComponent(lastBody);
     err.innerHTML='We couldn\'t send your message just now, and nothing has been lost. Please try again, or <a href="tel:+61451508536">call 0451 508 536</a> or <a href="'+mail+'">email it from your own email app</a>.';
-    err.classList.add('show'); err.focus();
+    err.classList.add('show'); err.scrollIntoView({block:'center',behavior:'smooth'}); err.focus({preventScroll:true});
   }finally{btn.disabled=false;lab.textContent='Send my message'}
 });
 $('#againBtn').onclick=()=>{form.reset();$('#done').classList.remove('show');$('#formBody').style.display='';$('#fn').focus()};
